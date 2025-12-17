@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Food Culture Mind Map Challenge</title>
+<style>
+
+    :root {
+        --bg-color: #FFF9F0; 
+        --card-bg: #FFFFFF;
+        --text-color: #5D4037;
+        --accent-pink: #FFB7B2;
+        --accent-yellow: #FFFACD;
+        --accent-green: #E2F0CB;
+        --accent-orange: #FFDAC1;
+        --accent-purple: #E0BBE4;
+        --gap-border: #FFCCBC;
+    }
+
+    body {
+        font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif; 
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+    }
+
+    h1 {
+        color: #FF6F61;
+        text-shadow: 2px 2px 0px #FFDAB9;
+        margin-bottom: 10px;
+    }
+
+    p.instruction {
+        background: var(--accent-yellow);
+        padding: 10px 20px;
+        border-radius: 20px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        font-size: 1.1em;
+        margin-bottom: 30px;
+    }
+
+    /* --- 选项区域 --- */
+    #options-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+        margin-bottom: 30px;
+        padding: 15px;
+        background: rgba(255, 255, 255, 0.6);
+        border-radius: 15px;
+        max-width: 900px;
+    }
+
+    .draggable {
+        background-color: var(--card-bg);
+        border: 2px solid var(--accent-pink);
+        padding: 8px 15px;
+        border-radius: 25px;
+        cursor: grab;
+        font-weight: bold;
+        box-shadow: 0 4px 0 var(--accent-pink);
+        transition: transform 0.2s, box-shadow 0.2s;
+        user-select: none;
+    }
+
+    .draggable:active {
+        cursor: grabbing;
+        transform: translateY(4px);
+        box-shadow: none;
+    }
+
+    .draggable.hidden {
+        opacity: 0.3;
+        pointer-events: none;
+    }
+
+    /* --- 思维导图区域 --- */
+    .mind-map {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        justify-content: center;
+        width: 100%;
+        max-width: 1200px;
+    }
+
+    .branch-card {
+        background: var(--card-bg);
+        border-radius: 20px;
+        padding: 20px;
+        width: 300px;
+        box-shadow: 0 8px 16px rgba(93, 64, 55, 0.1);
+        border-top: 10px solid;
+        position: relative;
+    }
+
+    .branch-1 { border-color: #FF9AA2; } /* Hot Pot - Red/Pink */
+    .branch-2 { border-color: #B5EAD7; } /* Duck - Green/Cool */
+    .branch-3 { border-color: #C7CEEA; } /* Dim Sum - Blue/Purple */
+
+    .branch-title {
+        font-size: 1.4em;
+        text-align: center;
+        margin-bottom: 15px;
+        font-weight: bold;
+    }
+
+    .detail-item {
+        margin-bottom: 12px;
+        line-height: 1.6;
+    }
+
+    .label {
+        font-weight: bold;
+        color: #8D6E63;
+        display: block;
+        font-size: 0.9em;
+    }
+
+    /* --- 填空区域 --- */
+    .drop-zone {
+        display: inline-block;
+        min-width: 120px;
+        height: 30px;
+        border-bottom: 3px dashed var(--gap-border);
+        background-color: rgba(255, 255, 255, 0.5);
+        vertical-align: middle;
+        margin: 0 5px;
+        text-align: center;
+        color: #FF6F61;
+        font-weight: bold;
+        transition: background-color 0.3s;
+    }
+
+    .drop-zone.hovered {
+        background-color: var(--accent-yellow);
+        border-color: #FFD700;
+    }
+
+    .drop-zone.filled {
+        border-bottom: 3px solid #81C784;
+        color: #2E7D32;
+    }
+
+    /* --- 成功弹窗 --- */
+    #success-modal {
+        display: none;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        padding: 40px;
+        border-radius: 30px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        text-align: center;
+        z-index: 1000;
+        animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    #success-modal h2 {
+        font-size: 3em;
+        margin: 0;
+        color: #FF6F61;
+    }
+
+    @keyframes popIn {
+        from { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+        to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+
+    /* --- 礼花 Canvas --- */
+    #confetti-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 999;
+    }
+</style>
+</head>
+<body>
+
+    <h1>🥡 Food Culture Map 🥢</h1>
+    <p class="instruction">Drag the options below to complete the Mind Map!</p>
+
+    <!-- 可拖动选项 -->
+    <div id="options-container">
+        <div class="draggable" draggable="true" id="opt-A">A. Boatmen</div>
+        <div class="draggable" draggable="true" id="opt-B">B. Tang Dynasty</div>
+        <div class="draggable" draggable="true" id="opt-C">C. Rivers of sweat</div>
+        <div class="draggable" draggable="true" id="opt-D">D. Cooling properties</div>
+        <div class="draggable" draggable="true" id="opt-E">E. Sweet & Mild</div>
+        <div class="draggable" draggable="true" id="opt-F">F. Conversation</div>
+        <div class="draggable" draggable="true" id="opt-G">G. Formal dinner</div>
+        <div class="draggable" draggable="true" id="opt-H">H. Delicate</div>
+        <div class="draggable" draggable="true" id="opt-I">I. Juicy & Salty</div>
+        <div class="draggable" draggable="true" id="opt-J">J. Heavy</div>
+    </div>
+
+    <!-- 思维导图 -->
+    <div class="mind-map">
+        <!-- Branch 1 -->
+        <div class="branch-card branch-1">
+            <div class="branch-title">🌶️ Sichuan Hot Pot</div>
+            <div class="detail-item">
+                <span class="label">Origin:</span>
+                Created by <span class="drop-zone" data-answer="opt-A"></span> on the Yangtze River.
+            </div>
+            <div class="detail-item">
+                <span class="label">Sensation:</span>
+                Hot flavour, enough to let loose <span class="drop-zone" data-answer="opt-C"></span>.
+            </div>
+            <div class="detail-item">
+                <span class="label">Atmosphere:</span>
+                Relaxed, social.
+            </div>
+        </div>
+
+        <!-- Branch 2 -->
+        <div class="branch-card branch-2">
+            <div class="branch-title">🦆 Nanjing Salted Duck</div>
+            <div class="detail-item">
+                <span class="label">Taste:</span>
+                Served plain, meat is <span class="drop-zone" data-answer="opt-I"></span>.
+            </div>
+            <div class="detail-item">
+                <span class="label">Function:</span>
+                Good for summer, has <span class="drop-zone" data-answer="opt-D"></span>.
+            </div>
+            <div class="detail-item">
+                <span class="label">Status:</span>
+                "Without equal."
+            </div>
+        </div>
+
+        <!-- Branch 3 -->
+        <div class="branch-card branch-3">
+            <div class="branch-title">🥟 Cantonese Dim Sum</div>
+            <div class="detail-item">
+                <span class="label">Style:</span>
+                A variety of light dishes, each is <span class="drop-zone" data-answer="opt-H"></span>.
+            </div>
+            <div class="detail-item">
+                <span class="label">Routine:</span>
+                Morning tea, focus is on <span class="drop-zone" data-answer="opt-F"></span>.
+            </div>
+            <div class="detail-item">
+                <span class="label">History:</span>
+                Teahouses (since Tang Dynasty) + Innovation.
+            </div>
+        </div>
+    </div>
+
+    <!-- 成功提示 -->
+    <div id="success-modal">
+        <h2>🎉 Success! 🎉</h2>
+        <p>Great job completing the food map!</p>
+    </div>
+
+    <canvas id="confetti-canvas"></canvas>
+
+<script>
+    // --- 逻辑控制 ---
+    const draggables = document.querySelectorAll('.draggable');
+    const dropZones = document.querySelectorAll('.drop-zone');
+    let correctCount = 0;
+    const totalGaps = dropZones.length;
+
+    // 拖拽事件监听
+    draggables.forEach(draggable => {
+        draggable.addEventListener('dragstart', () => {
+            draggable.classList.add('dragging');
+        });
+
+        draggable.addEventListener('dragend', () => {
+            draggable.classList.remove('dragging');
+        });
+    });
+
+    dropZones.forEach(zone => {
+        zone.addEventListener('dragover', e => {
+            e.preventDefault(); // 允许放置
+            if (!zone.classList.contains('filled')) {
+                zone.classList.add('hovered');
+            }
+        });
+
+        zone.addEventListener('dragleave', () => {
+            zone.classList.remove('hovered');
+        });
+
+        zone.addEventListener('drop', e => {
+            e.preventDefault();
+            zone.classList.remove('hovered');
+            
+            // 如果已经填了，就不允许再填
+            if (zone.classList.contains('filled')) return;
+
+            const draggable = document.querySelector('.dragging');
+            const answerId = zone.getAttribute('data-answer');
+
+            // 检查答案是否正确
+            if (draggable.id === answerId) {
+                // 正确逻辑
+                zone.textContent = draggable.textContent;
+                zone.classList.add('filled');
+                draggable.classList.add('hidden'); // 隐藏原选项
+                draggable.setAttribute('draggable', 'false');
+                correctCount++;
+                
+                checkSuccess();
+            } else {
+                // 错误逻辑：简单抖动效果
+                zone.style.animation = "shake 0.5s";
+                setTimeout(() => zone.style.animation = "", 500);
+            }
+        });
+    });
+
+    // 抖动动画 CSS注入
+    const styleSheet = document.createElement("style");
+    styleSheet.innerText = `
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); border-bottom-color: red; }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); border-bottom-color: var(--gap-border); }
+        }
+    `;
+    document.head.appendChild(styleSheet);
+
+    function checkSuccess() {
+        if (correctCount === totalGaps) {
+            document.getElementById('success-modal').style.display = 'block';
+            startConfetti();
+        }
+    }
+
+    // --- 简易礼花效果 (Confetti) ---
+    function startConfetti() {
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const pieces = [];
+        const colors = ['#FFC0CB', '#FFD700', '#7FFFD4', '#ADD8E6', '#FF69B4'];
+
+        for (let i = 0; i < 200; i++) {
+            pieces.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                w: Math.random() * 10 + 5,
+                h: Math.random() * 10 + 5,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                speed: Math.random() * 3 + 2,
+                angle: Math.random() * Math.PI * 2,
+                spin: Math.random() * 0.2 - 0.1
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            pieces.forEach(p => {
+                ctx.save();
+                ctx.translate(p.x + p.w / 2, p.y + p.h / 2);
+                ctx.rotate(p.angle);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                ctx.restore();
+
+                p.y += p.speed;
+                p.angle += p.spin;
+
+                if (p.y > canvas.height) p.y = -10;
+            });
+            requestAnimationFrame(draw);
+        }
+        draw();
+    }
+</script>
+</body>
+</html>
